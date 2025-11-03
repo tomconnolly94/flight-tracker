@@ -4,18 +4,20 @@ This README would normally document whatever steps are necessary to get your app
 
 ### What is this repository for? ###
 
-* Quick summary
-* Version
-* [Learn Markdown](https://bitbucket.org/tutorials/markdowndemo)
+* Setting up flight tracker on an rpi zero with a e paper touch screen
+
+### Related libraries
+
+* waveshare e-paper - https://github.com/waveshare/e-Paper
+* waveshare touch e-paper - https://github.com/ImamAzim/waveshare-touch-epaper
 
 ### How do I get set up? ###
 
-* Summary of set up
-* Configuration
-* Dependencies
-* Database configuration
-* How to run tests
-* Deployment instructions
+* sudo raspi-config -> interface options, enable SPI and I2C
+* setup and activate venv
+* install pip dependencies
+* uninstall RPI.GPIO: pip uninstall RPI.GPIO (this is installed by waveshare as a secondary dependency but it causes issues)
+* run `python Main.py`
 
 ### Contribution guidelines ###
 
