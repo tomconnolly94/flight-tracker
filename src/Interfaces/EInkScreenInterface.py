@@ -17,6 +17,7 @@ logging.basicConfig(level=logging.DEBUG)
 borderSize = 5
 rowSpacing = 18
 rowYPositions = list(range(borderSize, rowSpacing*6, rowSpacing))
+epd = epd2in13_V3.EPD()
 
 def writeFlightDataToScreen():
 
@@ -32,7 +33,6 @@ def writeFlightDataToScreen():
 
 def writeRowsToScreen(rows):
         
-    epd = epd2in13_V3.EPD()
     try:
         logging.info("init and Clear")
         epd.init()
