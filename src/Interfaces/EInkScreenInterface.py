@@ -14,7 +14,7 @@ from lib import epd2in13_V3
 
 
 logging.basicConfig(level=logging.DEBUG)
-borderSize = 5
+borderSize = 0
 rowSpacing = 18
 rowYPositions = list(range(borderSize, rowSpacing*6, rowSpacing))
 epd = epd2in13_V3.EPD()
@@ -46,15 +46,18 @@ def writeRowsToScreen(rows):
         logging.info(f"Writing rows={rows} to screen")
         image = Image.new('1', (epd.height, epd.width), 255)  # 255: clear the frame
         draw = ImageDraw.Draw(image)
-        draw.text((borderSize, rowYPositions[0]), f"Flight tracker!", font = largeFont, fill = 0)
 
-        rowCounter = 1
+        if len(rows) == 0:
+            draw.text((borderSize, rowYPositions[0]), f"Flight tracker", font = largeFont, fill = 0)
+            draw.text((borderSize, rowYPositions[1]), f"Check what's flying over you!", font = largeFont, fill = 0)
+        else:
+            rowCounter = 0
 
-        for row in rows:
-            draw.text((borderSize, rowYPositions[rowCounter]), f"{row}", font = largeFont, fill = 0)
-            rowCounter += 1
+            for row in rows:
+                draw.text((borderSize, rowYPositions[rowCounter]), f"{row}", font = largeFont, fill = 0)
+                rowCounter += 1
 
-        draw.text((borderSize, rowYPositions[4]), f"Touch the screen to refresh", font = smallFont, fill = 0)
+        draw.text((borderSize, rowYPositions[5]), f"Touch the screen to refresh", font = smallFont, fill = 0)
 
         logging.info(f"Finished writing")
         
@@ -70,15 +73,16 @@ def writeRowsToScreen(rows):
         epd2in13_V3.epdconfig.module_exit(cleanup=True)
         exit()
 
-def makeRows():
+def makeRows(flights):
 
     flightData = flights[0]
 
     rows = []
-    row.append(f"Origin: {flightData["flightOriginCode"]} ({flightData["flightOriginName"]})")
-    row.append(f"Origin: {flightData["flightDestinationCode"]} ({flightData["flightDestinationName"]})")
-    row.append(f"Flight No: {flightData["flightNumber"]}")
-    row.append(f"Heading: {flightData["heading"]})")
+    rows.append(f"I found a flight above you!")
+    rows.append(f"Origin: {flightData["flightOriginCode"]} ({flightData["flightOriginName"]})")
+    rows.append(f"Destination: {flightData["flightDestinationCode"]} ({flightData["flightDestinationName"]})")
+    rows.append(f"Flight No: {flightData["flightNumber"]}")
+    rows.append(f"Heading: {flightData["heading"]}")
     return rows
 
 
@@ -87,7 +91,6 @@ def waitForTouch():
 
     try:
         while True:
-
             with GT1151() as gt:
                 try:
                     x, y, s = gt.input()
@@ -101,6 +104,9 @@ def waitForTouch():
                         writeRowsToScreen(flightDataRows)
                     else:
                         writeRowsToScreen(["No flights overhead right now"])
+            logging.info("cooling off for 60 seconds")
+            time.sleep(60) # 1 min cool off period
+            logging.info("cooling off done")
 
     except KeyboardInterrupt:    
         logging.info("ctrl + c:")
@@ -115,7 +121,6 @@ def main():
     writeRowsToScreen({})
     while True:
         waitForTouch()
-        time.sleep(60) # 1 min cool off period
 
 
 
