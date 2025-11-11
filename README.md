@@ -14,9 +14,9 @@ This README would normally document whatever steps are necessary to get your app
 ### How do I get set up? ###
 
 * sudo raspi-config -> interface options, enable SPI and I2C
-* setup and activate venv
-* install pip dependencies
-* uninstall RPI.GPIO: pip uninstall RPI.GPIO (this is installed by waveshare as a secondary dependency but it causes issues)
+* setup and activate venv `python -m venv venv --system-site-packages && source venv/bin/activate`
+* install pip dependencies `pip install -r requirements.txt`
+* uninstall RPI.GPIO: `pip uninstall RPI.GPIO` (this is installed by waveshare as a secondary dependency but it causes issues)
 * run `python Main.py`
 
 ### Contribution guidelines ###

@@ -1,5 +1,4 @@
 import requests
-from aeroapi_python.AeroAPI import AeroAPI
 import pprint
 import os
 import logging

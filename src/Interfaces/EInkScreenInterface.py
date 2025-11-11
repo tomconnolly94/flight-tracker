@@ -1,4 +1,4 @@
-# #!venv/bin/python
+#!venv/bin/python
 
 import logging
 import time
@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw,ImageFont
 import sys
 import os
 from waveshare_touch_epaper.touch_screen import GT1151, TouchEpaperException
-from FlightDataInterface import extractData, requestFlightData
+from Interfaces.FlightDataInterface import extractData, requestFlightData
 
 srcdir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.append(srcdir) # add srcdir to path so we can access lib

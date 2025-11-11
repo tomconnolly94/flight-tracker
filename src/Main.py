@@ -1,4 +1,6 @@
+#!venv/bin/python
 
+from Interfaces.EInkScreenInterface import writeRowsToScreen, waitForTouch
 
 
 def main():
