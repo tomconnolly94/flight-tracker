@@ -1,13 +1,14 @@
 #!venv/bin/python
 
-from Interfaces.EInkScreenInterface import writeRowsToScreen, waitForTouch
-
+from dotenv import load_dotenv 
+load_dotenv() 
+from Interfaces.EInkScreenInterface import writeRowsToDisplay, waitForInput
 
 def main():
     # write inital data to screen
-    writeRowsToScreen({})
+    writeRowsToDisplay({})
     while True:
-        waitForTouch()
+        waitForInput()
 
 
 if __name__=="__main__":

@@ -6,18 +6,24 @@ from PIL import Image,ImageDraw,ImageFont
 import sys
 import os
 from waveshare_touch_epaper.touch_screen import GT1151, TouchEpaperException
+from Helpers import parseStringToBool
 from Interfaces.FlightDataInterface import extractData, requestFlightData
 
-srcdir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-sys.path.append(srcdir) # add srcdir to path so we can access lib
-from lib import epd2in13_V3
+einkScreenAttached = parseStringToBool(os.getenv("EINK_SCREEN_ATTACHED", True))
 
+if einkScreenAttached:
+
+    srcdir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    sys.path.append(srcdir) # add srcdir to path so we can access lib
+    from lib import epd2in13_V3
+    epd = epd2in13_V3.EPD()
+
+epd = ""
 
 logging.basicConfig(level=logging.DEBUG)
 borderSize = 0
 rowSpacing = 18
 rowYPositions = list(range(borderSize, rowSpacing*6, rowSpacing))
-epd = epd2in13_V3.EPD()
 
 def writeFlightDataToScreen():
 
@@ -27,11 +33,38 @@ def writeFlightDataToScreen():
         "Flight No: LUY7812"
         "Heading: 270 deg"
     }
-    writeRowsToScreen(fakeFlightData)
+    writeRowsToDisplay(fakeFlightData)
     
 
 
-def writeRowsToScreen(rows):
+def writeRowsToDisplay(rows):
+
+    if einkScreenAttached:
+        writeRowsToEInkScreen(rows)
+    else:
+        writeRowsToStdOut(rows)
+
+
+def writeRowsToStdOut(rows):
+
+    logging.info(f"########################################")
+
+    if len(rows) == 0:
+        logging.info(f"# Flight tracker")
+        logging.info(f"# Check what's flying over you!")
+    else:
+        rowCounter = 0
+
+        for row in rows:
+            logging.info(f"# {row}")
+            rowCounter += 1
+
+    logging.info(f"# Touch the screen to refresh")
+
+    logging.info(f"########################################")
+
+
+def writeRowsToEInkScreen(rows):
         
     try:
         logging.info("init and Clear")
@@ -79,12 +112,38 @@ def makeRows(flights):
 
     rows = []
     rows.append(f"I found a flight above you!")
-    rows.append(f"Origin: {flightData["flightOriginCode"]} ({flightData["flightOriginName"]})")
-    rows.append(f"Destination: {flightData["flightDestinationCode"]} ({flightData["flightDestinationName"]})")
-    rows.append(f"Flight No: {flightData["flightNumber"]}")
-    rows.append(f"Heading: {flightData["heading"]}")
+    rows.append(f"Origin: {flightData['flightOriginCode']} ({flightData['flightOriginName']})")
+    rows.append(f"Destination: {flightData['flightDestinationCode']} ({flightData['flightDestinationName']})")
+    rows.append(f"Flight No: {flightData['flightNumber']}")
+    rows.append(f"Heading: {flightData['heading']}")
     return rows
 
+
+
+def waitForInput():
+    if einkScreenAttached:
+        waitForTouch()
+    else:
+        waitForKeyboardPress()
+
+def waitForKeyboardPress():
+
+    try:
+        while True:
+            input("Press Enter to trigger flight tracker...")
+            flights = extractData(requestFlightData())
+            if flights:
+                flightDataRows = makeRows(flights)
+                writeRowsToDisplay(flightDataRows)
+            else:
+                writeRowsToDisplay(["No flights overhead right now"])
+            logging.info("cooling off for 60 seconds")
+            time.sleep(60) # 1 min cool off period
+            logging.info("cooling off done")
+
+    except KeyboardInterrupt:    
+        logging.info("ctrl + c:")
+        exit()
 
 
 def waitForTouch():
@@ -101,9 +160,9 @@ def waitForTouch():
                     flights = extractData(requestFlightData())
                     if flights:
                         flightDataRows = makeRows(flights)
-                        writeRowsToScreen(flightDataRows)
+                        writeRowsToDisplay(flightDataRows)
                     else:
-                        writeRowsToScreen(["No flights overhead right now"])
+                        writeRowsToDisplay(["No flights overhead right now"])
             logging.info("cooling off for 60 seconds")
             time.sleep(60) # 1 min cool off period
             logging.info("cooling off done")
@@ -118,7 +177,7 @@ def waitForTouch():
 
 def main():
     # write inital data to screen
-    writeRowsToScreen({})
+    writeRowsToDisplay({})
     while True:
         waitForTouch()
 

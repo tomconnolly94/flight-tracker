@@ -39,6 +39,7 @@ def extractData(flights):
     for flight in flights:
 
         flightData = {}
+        print(flight)
 
         # extract data
         flightData["flightOriginName"] = flight["origin"]["name"]
