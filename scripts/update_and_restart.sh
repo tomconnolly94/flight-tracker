@@ -21,8 +21,7 @@ if [ $? -ne 0 ] ; then
     exit 1
 fi
 
-docker run --restart unless-stopped --name $CONTAINER_NAME -d $CONTAINER_NAME:latest
-# docker run --mount source=txanalyser-logs-volume,target=/var/log/txanalyser/ -p 8082:8082 --name tx-analyser -d tx-analyser:latest
+docker run --privileged --restart unless-stopped --name $CONTAINER_NAME -d $CONTAINER_NAME:latest
 
 # exit if docker run fails
 if [ $? -ne 0 ] ; then

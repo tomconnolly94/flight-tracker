@@ -9,7 +9,8 @@ from waveshare_touch_epaper.touch_screen import GT1151, TouchEpaperException
 from Helpers import parseStringToBool
 from Interfaces.FlightDataInterface import extractData, requestFlightData
 
-einkScreenAttached = parseStringToBool(os.getenv("EINK_SCREEN_ATTACHED", True))
+einkScreenAttached = parseStringToBool(os.getenv("EINK_SCREEN_ATTACHED", "True"))
+epd = ""
 
 if einkScreenAttached:
 
@@ -18,7 +19,6 @@ if einkScreenAttached:
     from lib import epd2in13_V3
     epd = epd2in13_V3.EPD()
 
-epd = ""
 
 logging.basicConfig(level=logging.DEBUG)
 borderSize = 0
