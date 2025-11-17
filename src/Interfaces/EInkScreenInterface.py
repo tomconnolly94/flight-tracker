@@ -2,7 +2,7 @@
 
 import logging
 import time
-from PIL import Image,ImageDraw,ImageFont
+from PIL import Image, ImageDraw, ImageFont
 import sys
 import os
 from waveshare_touch_epaper.touch_screen import GT1151, TouchEpaperException
@@ -15,26 +15,26 @@ epd = ""
 if einkScreenAttached:
 
     srcdir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-    sys.path.append(srcdir) # add srcdir to path so we can access lib
+    sys.path.append(srcdir)  # add srcdir to path so we can access lib
     from lib import epd2in13_V3
+
     epd = epd2in13_V3.EPD()
 
 
 logging.basicConfig(level=logging.DEBUG)
 borderSize = 0
 rowSpacing = 18
-rowYPositions = list(range(borderSize, rowSpacing*6, rowSpacing))
+rowYPositions = list(range(borderSize, rowSpacing * 6, rowSpacing))
+
 
 def writeFlightDataToScreen():
 
     fakeFlightData = {
         "Origin: LHR - London Heathrow",
         "Destination: LAX - Los Angeles",
-        "Flight No: LUY7812"
-        "Heading: 270 deg"
+        "Flight No: LUY7812" "Heading: 270 deg",
     }
     writeRowsToDisplay(fakeFlightData)
-    
 
 
 def writeRowsToDisplay(rows):
@@ -65,46 +65,67 @@ def writeRowsToStdOut(rows):
 
 
 def writeRowsToEInkScreen(rows):
-        
+
     try:
         logging.info("init and Clear")
         epd.init()
         epd.Clear(0xFF)
 
         # Drawing on the image
-        fontFile = os.path.join(srcdir, 'lib', 'Font.ttc')
+        fontFile = os.path.join(srcdir, "lib", "Font.ttc")
         smallFont = ImageFont.truetype(fontFile, 12)
         largeFont = ImageFont.truetype(fontFile, 17)
 
         logging.info(f"Writing rows={rows} to screen")
-        image = Image.new('1', (epd.height, epd.width), 255)  # 255: clear the frame
+        image = Image.new("1", (epd.height, epd.width), 255)  # 255: clear the frame
         draw = ImageDraw.Draw(image)
 
         if len(rows) == 0:
-            draw.text((borderSize, rowYPositions[0]), f"Flight tracker", font = largeFont, fill = 0)
-            draw.text((borderSize, rowYPositions[1]), f"Check what's flying over you!", font = largeFont, fill = 0)
+            draw.text(
+                (borderSize, rowYPositions[0]),
+                f"Flight tracker",
+                font=largeFont,
+                fill=0,
+            )
+            draw.text(
+                (borderSize, rowYPositions[1]),
+                f"Check what's flying over you!",
+                font=largeFont,
+                fill=0,
+            )
         else:
             rowCounter = 0
 
             for row in rows:
-                draw.text((borderSize, rowYPositions[rowCounter]), f"{row}", font = largeFont, fill = 0)
+                draw.text(
+                    (borderSize, rowYPositions[rowCounter]),
+                    f"{row}",
+                    font=largeFont,
+                    fill=0,
+                )
                 rowCounter += 1
 
-        draw.text((borderSize, rowYPositions[5]), f"Touch the screen to refresh", font = smallFont, fill = 0)
+        draw.text(
+            (borderSize, rowYPositions[5]),
+            f"Touch the screen to refresh",
+            font=smallFont,
+            fill=0,
+        )
 
         logging.info(f"Finished writing")
-        
-        image = image.rotate(180) # rotate
+
+        image = image.rotate(180)  # rotate
         epd.display(epd.getbuffer(image))
-                
+
     # except IOError as e:
     #     logging.error(e)
-        
-    except KeyboardInterrupt:    
+
+    except KeyboardInterrupt:
         logging.info("ctrl + c:")
         epd.Clear(0xFF)
         epd2in13_V3.epdconfig.module_exit(cleanup=True)
         exit()
+
 
 def makeRows(flights):
 
@@ -112,12 +133,15 @@ def makeRows(flights):
 
     rows = []
     rows.append(f"I found a flight above you!")
-    rows.append(f"Origin: {flightData['flightOriginCode']} ({flightData['flightOriginName']})")
-    rows.append(f"Destination: {flightData['flightDestinationCode']} ({flightData['flightDestinationName']})")
+    rows.append(
+        f"Origin: {flightData['flightOriginCode']} ({flightData['flightOriginName']})"
+    )
+    rows.append(
+        f"Destination: {flightData['flightDestinationCode']} ({flightData['flightDestinationName']})"
+    )
     rows.append(f"Flight No: {flightData['flightNumber']}")
     rows.append(f"Heading: {flightData['heading']}")
     return rows
-
 
 
 def waitForInput():
@@ -126,11 +150,12 @@ def waitForInput():
     else:
         waitForKeyboardPress()
 
+
 def waitForKeyboardPress():
 
     try:
         while True:
-            input("Press Enter to trigger flight tracker...")
+            input("INFO:root:# Press Enter to trigger flight tracker...")
             flights = extractData(requestFlightData())
             if flights:
                 flightDataRows = makeRows(flights)
@@ -138,10 +163,10 @@ def waitForKeyboardPress():
             else:
                 writeRowsToDisplay(["No flights overhead right now"])
             logging.info("cooling off for 60 seconds")
-            time.sleep(60) # 1 min cool off period
+            time.sleep(60)  # 1 min cool off period
             logging.info("cooling off done")
 
-    except KeyboardInterrupt:    
+    except KeyboardInterrupt:
         logging.info("ctrl + c:")
         exit()
 
@@ -154,7 +179,7 @@ def waitForTouch():
                 try:
                     x, y, s = gt.input()
                 except TouchEpaperException as e:
-                    logging.error('no touch detected during timeout, exit')
+                    logging.error("no touch detected during timeout, exit")
                     break
                 else:
                     flights = extractData(requestFlightData())
@@ -164,15 +189,14 @@ def waitForTouch():
                     else:
                         writeRowsToDisplay(["No flights overhead right now"])
             logging.info("cooling off for 60 seconds")
-            time.sleep(60) # 1 min cool off period
+            time.sleep(60)  # 1 min cool off period
             logging.info("cooling off done")
 
-    except KeyboardInterrupt:    
+    except KeyboardInterrupt:
         logging.info("ctrl + c:")
         epd.Clear(0xFF)
         epd2in13_V3.epdconfig.module_exit(cleanup=True)
         exit()
-
 
 
 def main():
@@ -180,7 +204,6 @@ def main():
     writeRowsToDisplay({})
     while True:
         waitForTouch()
-
 
 
 if __name__ == "__main__":

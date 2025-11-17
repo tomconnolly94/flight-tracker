@@ -1,32 +1,51 @@
 import requests
-import pprint
 import os
 import logging
+import geocoder
 
 apiKey = os.getenv("FLIGHTAWARE_API_KEY")
-apiKey = "4YymZ5SvOjgp21xtEuCsGDk6G8jDsoFG"
 apiUrl = "https://aeroapi.flightaware.com/aeroapi/"
 
-airport = 'LHR'
-payload = {'max_pages': 2}
-auth_header = {'x-apikey':apiKey}
+payload = {"max_pages": 2}
+auth_header = {"x-apikey": apiKey}
 
-bottomLeftLat = "51.465686"
-bottomLeftLon = "-0.153234"
-topRightLat = "51.526816"
-topRightLon = "-0.045176"
+
+def getZoneParameters():
+
+    # defaults
+    currentLatitude = 51.476439
+    currentLongitude = -0.119176
+
+    locationRadius = 0.04
+    latLngData = geocoder.ip("me").latlng
+    currentLatitude = latLngData[0]
+    currentLongitude = latLngData[1]
+
+    bottomLeftLon = currentLongitude - locationRadius
+    bottomLeftLat = currentLatitude - locationRadius
+    topRightLon = currentLongitude + locationRadius
+    topRightLat = currentLatitude + locationRadius
+    return bottomLeftLon, bottomLeftLat, topRightLon, topRightLat
 
 
 def requestFlightData():
-    response = requests.get(apiUrl + f"flights/search?query=-latlong%20%22{bottomLeftLat}%20{bottomLeftLon}%20{topRightLat}%20{topRightLon}%22",
-        params=payload, headers=auth_header)
+    bottomLeftLon, bottomLeftLat, topRightLon, topRightLat = getZoneParameters()
 
+    logging.info(
+        f"zone parameters in use: bottomLeftLon={bottomLeftLon}, bottomLeftLat={bottomLeftLat}, topRightLon={topRightLon}, topRightLat={topRightLat}"
+    )
+    try:
+        response = requests.get(
+            apiUrl
+            + f"flights/search?query=-latlong%20%22{bottomLeftLat}%20{bottomLeftLon}%20{topRightLat}%20{topRightLon}%22",
+            params=payload,
+            headers=auth_header,
+            timeout=5,
+        )
 
-
-    if response.status_code == 200:
-        return response.json()["flights"]
-    else:
-        logging.error("Error executing request")
+        response.raise_for_status()  # throws error on http failure code
+    except requests.exceptions.HTTPError as error:
+        logging.error(f"Error executing request error={error}")
 
 
 def extractData(flights):
@@ -53,21 +72,27 @@ def extractData(flights):
 
     return flightDataList
 
+
 def printFlightData(flights):
 
     for flight in flights:
         logging.info(f"Flight: {flight['flightNumber']}")
-        logging.info(f"\tOrigin: {flight['flightOriginCode']} ({flight['flightOriginName']})")
-        logging.info(f"\tDestination: {flight['flightDestinationCode']} ({flight['flightDestinationName']})")
+        logging.info(
+            f"\tOrigin: {flight['flightOriginCode']} ({flight['flightOriginName']})"
+        )
+        logging.info(
+            f"\tDestination: {flight['flightDestinationCode']} ({flight['flightDestinationName']})"
+        )
         logging.info(f"\tFlight heading: {flight['heading']} degrees")
 
         if len(flights) > 1:
             logging.info("")
+
 
 # Defining main function
 def main():
     printFlightData(extractData(requestFlightData()))
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     main()
