@@ -7,7 +7,11 @@ import sys
 import os
 from waveshare_touch_epaper.touch_screen import GT1151, TouchEpaperException
 from Helpers import parseStringToBool
-from Interfaces.FlightDataInterface import extractData, requestFlightData
+from Interfaces.FlightDataInterface import (
+    QueryQuotaExceededException,
+    extractData,
+    requestFlightData,
+)
 
 einkScreenAttached = parseStringToBool(os.getenv("EINK_SCREEN_ATTACHED", "True"))
 epd = ""
@@ -73,8 +77,8 @@ def writeRowsToEInkScreen(rows):
 
         # Drawing on the image
         fontFile = os.path.join(srcdir, "lib", "Font.ttc")
-        smallFont = ImageFont.truetype(fontFile, 12)
-        largeFont = ImageFont.truetype(fontFile, 17)
+        smallFont = ImageFont.truetype(fontFile, 13)
+        largeFont = ImageFont.truetype(fontFile, 18)
 
         logging.info(f"Writing rows={rows} to screen")
         image = Image.new("1", (epd.height, epd.width), 255)  # 255: clear the frame
@@ -155,13 +159,23 @@ def waitForKeyboardPress():
 
     try:
         while True:
-            input("INFO:root:# Press Enter to trigger flight tracker...")
-            flights = extractData(requestFlightData())
-            if flights:
-                flightDataRows = makeRows(flights)
-                writeRowsToDisplay(flightDataRows)
-            else:
-                writeRowsToDisplay(["No flights overhead right now"])
+            input("INFO:root:Press Enter to trigger flight tracker...")
+            try:
+
+                flights = extractData(requestFlightData())
+                if flights:
+                    flightDataRows = makeRows(flights)
+                    writeRowsToDisplay(flightDataRows)
+                else:
+                    writeRowsToDisplay(["No flights overhead right now"])
+            except QueryQuotaExceededException as exception:
+                writeRowsToDisplay(
+                    [
+                        "You have made too many queries this month",
+                        "You allowed roughly three per day",
+                        "Try again tomorrow!",
+                    ]
+                )
             logging.info("cooling off for 60 seconds")
             time.sleep(60)  # 1 min cool off period
             logging.info("cooling off done")
@@ -182,12 +196,22 @@ def waitForTouch():
                     logging.error("no touch detected during timeout, exit")
                     break
                 else:
-                    flights = extractData(requestFlightData())
-                    if flights:
-                        flightDataRows = makeRows(flights)
-                        writeRowsToDisplay(flightDataRows)
-                    else:
-                        writeRowsToDisplay(["No flights overhead right now"])
+                    try:
+                        flights = extractData(requestFlightData())
+                        if flights:
+                            flightDataRows = makeRows(flights)
+                            writeRowsToDisplay(flightDataRows)
+                        else:
+                            writeRowsToDisplay(["No flights overhead right now"])
+                    except QueryQuotaExceededException as exception:
+                        writeRowsToDisplay(
+                            [
+                                "You have made too many queries this month",
+                                "You allowed roughly three per day",
+                                "Try again tomorrow!",
+                            ]
+                        )
+
             logging.info("cooling off for 60 seconds")
             time.sleep(60)  # 1 min cool off period
             logging.info("cooling off done")
