@@ -24,7 +24,7 @@ class QueryQuotaExceededException(Exception):
 
 def getAccountData():
     return json.loads(
-        makeFlightAwareUrlRequest(f"account/usage")._content.decode("utf-8")
+        makeFlightAwareUrlRequest(f"account/usage", {})._content.decode("utf-8")
     )
 
 
@@ -48,7 +48,7 @@ def flightQueryIsNotAllowed():
     return callsMadeThisMonth >= numberOfCallsAllowedByToday
 
 
-def makeFlightAwareUrlRequest(url):
+def makeFlightAwareUrlRequest(url, payload):
     try:
         response = requests.get(
             apiUrl + url,
@@ -79,7 +79,8 @@ def requestFlightData():
 
     return json.loads(
         makeFlightAwareUrlRequest(
-            f"flights/search?query=-latlong%20%22{bottomLeftLat}%20{bottomLeftLon}%20{topRightLat}%20{topRightLon}%22"
+            f"flights/search?query=-latlong%20%22{bottomLeftLat}%20{bottomLeftLon}%20{topRightLat}%20{topRightLon}%22",
+            {"max_pages": 2},
         )._content.decode("utf-8")
     )["flights"]
 
