@@ -3,13 +3,16 @@
 from dotenv import load_dotenv
 
 load_dotenv()
+
 import logging
+
+logging.basicConfig()
+logging.getLogger().setLevel(logging.INFO)
+
 from Interfaces.EInkScreenInterface import writeRowsToDisplay, waitForInput
 
 
 def main():
-    logging.basicConfig()
-    logging.getLogger().setLevel(logging.INFO)
 
     # write inital data to screen
     writeRowsToDisplay({})

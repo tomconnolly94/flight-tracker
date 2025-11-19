@@ -13,16 +13,17 @@ from Interfaces.FlightDataInterface import (
     requestFlightData,
 )
 
-einkScreenAttached = parseStringToBool(os.getenv("EINK_SCREEN_ATTACHED", "True"))
-epd = ""
+eInkScreenInterface = None
 
-if einkScreenAttached:
-
+try:
     srcdir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
     sys.path.append(srcdir)  # add srcdir to path so we can access lib
     from lib import epd2in13_V3
 
-    epd = epd2in13_V3.EPD()
+    eInkScreenInterface = epd2in13_V3.EPD()
+
+except RuntimeError as e:
+    logging.info("Unable to detect an attached Eink screen. Using the console for IO.")
 
 
 logging.basicConfig(level=logging.DEBUG)
@@ -43,7 +44,7 @@ def writeFlightDataToScreen():
 
 def writeRowsToDisplay(rows):
 
-    if einkScreenAttached:
+    if eInkScreenInterface:
         writeRowsToEInkScreen(rows)
     else:
         writeRowsToStdOut(rows)
@@ -72,8 +73,8 @@ def writeRowsToEInkScreen(rows):
 
     try:
         logging.info("init and Clear")
-        epd.init()
-        epd.Clear(0xFF)
+        eInkScreenInterface.init()
+        eInkScreenInterface.Clear(0xFF)
 
         # Drawing on the image
         fontFile = os.path.join(srcdir, "lib", "Font.ttc")
@@ -81,7 +82,9 @@ def writeRowsToEInkScreen(rows):
         largeFont = ImageFont.truetype(fontFile, 18)
 
         logging.info(f"Writing rows={rows} to screen")
-        image = Image.new("1", (epd.height, epd.width), 255)  # 255: clear the frame
+        image = Image.new(
+            "1", (eInkScreenInterface.height, eInkScreenInterface.width), 255
+        )  # 255: clear the frame
         draw = ImageDraw.Draw(image)
 
         if len(rows) == 0:
@@ -119,14 +122,14 @@ def writeRowsToEInkScreen(rows):
         logging.info(f"Finished writing")
 
         image = image.rotate(180)  # rotate
-        epd.display(epd.getbuffer(image))
+        eInkScreenInterface.display(eInkScreenInterface.getbuffer(image))
 
     # except IOError as e:
     #     logging.error(e)
 
     except KeyboardInterrupt:
         logging.info("ctrl + c:")
-        epd.Clear(0xFF)
+        eInkScreenInterface.Clear(0xFF)
         epd2in13_V3.epdconfig.module_exit(cleanup=True)
         exit()
 
@@ -149,7 +152,7 @@ def makeRows(flights):
 
 
 def waitForInput():
-    if einkScreenAttached:
+    if eInkScreenInterface:
         waitForTouch()
     else:
         waitForKeyboardPress()
@@ -218,7 +221,7 @@ def waitForTouch():
 
     except KeyboardInterrupt:
         logging.info("ctrl + c:")
-        epd.Clear(0xFF)
+        eInkScreenInterface.Clear(0xFF)
         epd2in13_V3.epdconfig.module_exit(cleanup=True)
         exit()
 

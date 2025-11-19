@@ -1,15 +1,20 @@
+#!venv/bin/python
+
+# external imports
 import requests
 import os
 import logging
-import geocoder
 from datetime import datetime
 import calendar
 import json
 
+# internal imports
+from Interfaces.LocationInterface import getZoneParameters
+
+# constants
 apiKey = os.getenv("FLIGHTAWARE_API_KEY") or "AUkGcZRGSCD13f212FabcGiVvh19uAOG"
 apiUrl = "https://aeroapi.flightaware.com/aeroapi/"
-
-# payload = {"max_pages": 2}
+payload = {"max_pages": 2}
 auth_header = {"x-apikey": apiKey}
 
 
@@ -17,28 +22,10 @@ class QueryQuotaExceededException(Exception):
     pass
 
 
-def getZoneParameters():
-
-    # defaults
-    currentLatitude = 51.476439
-    currentLongitude = -0.119176
-
-    locationRadius = 0.1
-    latLngData = geocoder.ip("me").latlng
-    currentLatitude = latLngData[0]
-    currentLongitude = latLngData[1]
-
-    logging.info(f"Location determined as lat={currentLatitude} lon={currentLongitude}")
-
-    bottomLeftLon = currentLongitude - locationRadius
-    bottomLeftLat = currentLatitude - locationRadius
-    topRightLon = currentLongitude + locationRadius
-    topRightLat = currentLatitude + locationRadius
-    return bottomLeftLon, bottomLeftLat, topRightLon, topRightLat
-
-
 def getAccountData():
-    return json.loads(makeUrlRequest(f"account/usage")._content.decode("utf-8"))
+    return json.loads(
+        makeFlightAwareUrlRequest(f"account/usage")._content.decode("utf-8")
+    )
 
 
 def flightQueryIsNotAllowed():
@@ -61,11 +48,11 @@ def flightQueryIsNotAllowed():
     return callsMadeThisMonth >= numberOfCallsAllowedByToday
 
 
-def makeUrlRequest(url):
+def makeFlightAwareUrlRequest(url):
     try:
         response = requests.get(
             apiUrl + url,
-            # params=payload,
+            params=payload,
             headers=auth_header,
             timeout=5,
         )
@@ -91,7 +78,7 @@ def requestFlightData():
     )
 
     return json.loads(
-        makeUrlRequest(
+        makeFlightAwareUrlRequest(
             f"flights/search?query=-latlong%20%22{bottomLeftLat}%20{bottomLeftLon}%20{topRightLat}%20{topRightLon}%22"
         )._content.decode("utf-8")
     )["flights"]
