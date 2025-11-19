@@ -9,7 +9,7 @@ import json
 apiKey = os.getenv("FLIGHTAWARE_API_KEY") or "AUkGcZRGSCD13f212FabcGiVvh19uAOG"
 apiUrl = "https://aeroapi.flightaware.com/aeroapi/"
 
-payload = {"max_pages": 2}
+# payload = {"max_pages": 2}
 auth_header = {"x-apikey": apiKey}
 
 
@@ -65,7 +65,7 @@ def makeUrlRequest(url):
     try:
         response = requests.get(
             apiUrl + url,
-            params=payload,
+            # params=payload,
             headers=auth_header,
             timeout=5,
         )
