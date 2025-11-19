@@ -28,7 +28,7 @@ except RuntimeError as e:
 
 logging.basicConfig(level=logging.DEBUG)
 borderSize = 0
-rowSpacing = 18
+rowSpacing = 20
 rowYPositions = list(range(borderSize, rowSpacing * 6, rowSpacing))
 
 
@@ -78,8 +78,8 @@ def writeRowsToEInkScreen(rows):
 
         # Drawing on the image
         fontFile = os.path.join(srcdir, "lib", "Font.ttc")
-        smallFont = ImageFont.truetype(fontFile, 13)
-        largeFont = ImageFont.truetype(fontFile, 18)
+        smallFont = ImageFont.truetype(fontFile, 14)
+        largeFont = ImageFont.truetype(fontFile, 19)
 
         logging.info(f"Writing rows={rows} to screen")
         image = Image.new(
@@ -163,6 +163,7 @@ def waitForKeyboardPress():
     try:
         while True:
             input("INFO:root:Press Enter to trigger flight tracker...")
+            writeRowsToDisplay(["Checking..."])
             try:
 
                 flights = extractData(requestFlightData())
@@ -195,6 +196,7 @@ def waitForTouch():
             with GT1151() as gt:
                 try:
                     x, y, s = gt.input()
+                    writeRowsToEInkScreen(["Checking..."])
                 except TouchEpaperException as e:
                     logging.error("no touch detected during timeout, exit")
                     break

@@ -17,6 +17,8 @@ apiUrl = "https://aeroapi.flightaware.com/aeroapi/"
 payload = {"max_pages": 2}
 auth_header = {"x-apikey": apiKey}
 
+testMode = True
+
 
 class QueryQuotaExceededException(Exception):
     pass
@@ -66,6 +68,10 @@ def makeFlightAwareUrlRequest(url, payload):
 
 def requestFlightData():
 
+    if testMode:
+        with open("test/test-flights-data.json") as file:
+            return json.load(file)
+
     if flightQueryIsNotAllowed():
         raise QueryQuotaExceededException()
 
@@ -97,12 +103,38 @@ def extractData(flights):
 
         flightData = {}
 
+        # validate all the data is present
+        if (
+            not flight
+            or "origin" not in flight
+            or "destination" not in flight
+            or "last_position" not in flight
+            or "ident_iata" not in flight
+        ):
+            continue
+        originData = flight["origin"]
+
+        if not originData or "name" not in originData or "code_iata" not in originData:
+            continue
+
+        destinationData = flight["destination"]
+        if (
+            not destinationData
+            or "name" not in destinationData
+            or "code_iata" not in destinationData
+        ):
+            continue
+
+        lastPositionData = flight["last_position"]
+        if not lastPositionData or "heading" not in lastPositionData:
+            continue
+
         # extract data
-        flightData["flightOriginName"] = flight["origin"]["name"]
-        flightData["flightOriginCode"] = flight["origin"]["code_iata"]
-        flightData["flightDestinationName"] = flight["destination"]["name"]
-        flightData["flightDestinationCode"] = flight["destination"]["code_iata"]
-        flightData["heading"] = flight["last_position"]["heading"]
+        flightData["flightOriginName"] = originData["name"]
+        flightData["flightOriginCode"] = originData["code_iata"]
+        flightData["flightDestinationName"] = destinationData["name"]
+        flightData["flightDestinationCode"] = destinationData["code_iata"]
+        flightData["heading"] = lastPositionData["heading"]
         flightData["flightNumber"] = flight["ident_iata"]
 
         flightDataList.append(flightData)
@@ -126,11 +158,7 @@ def printFlightData(flights):
             logging.info("")
 
 
-# Defining main function
-def main():
-    printFlightData(extractData(requestFlightData()))
-
-
 if __name__ == "__main__":
+    pass
     # main()
-    flightQueryIsAllowed()
+    # flightQueryIsAllowed()
