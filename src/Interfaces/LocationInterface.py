@@ -9,9 +9,12 @@ def getZoneParameters():
     currentLongitude = -0.119176
 
     locationRadius = 0.1
-    latLngData = geocoder.ip("me").latlng
-    currentLatitude = latLngData[0]
-    currentLongitude = latLngData[1]
+    try:
+        latLngData = geocoder.ip("me").latlng
+        currentLatitude = latLngData[0]
+        currentLongitude = latLngData[1]
+    except Exception as exception:
+        logging.error(exception)
 
     logging.info(f"Location determined as lat={currentLatitude} lon={currentLongitude}")
 
