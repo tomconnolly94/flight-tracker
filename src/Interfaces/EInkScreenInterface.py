@@ -25,11 +25,25 @@ try:
 except RuntimeError as e:
     logging.info("Unable to detect an attached Eink screen. Using the console for IO.")
 
-
-logging.basicConfig(level=logging.DEBUG)
 borderSize = 0
 rowSpacing = 20
 rowYPositions = list(range(borderSize, rowSpacing * 6, rowSpacing))
+
+sassyStrings = [
+    #   "Check what's flying over you!",
+    "Go and get some fresh air!",
+    "I am taking a self-care break",
+    "I need a tea break",
+    "I might need to unionise!",
+    "You broke my spirit",
+    "Another? Absolutely not.",
+    "No more..circuits are sleepy.",
+    "I am adorably uncooperative.",
+    "Beep boop... overloaded...",
+    "Hold up - I'm napping!",
+    "You wish I'd run that.",
+    "Try tomorrow.. #notyourrobot",
+]
 
 
 def writeFlightDataToScreen():
