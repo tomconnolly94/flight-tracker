@@ -17,7 +17,7 @@ apiUrl = "https://aeroapi.flightaware.com/aeroapi/"
 payload = {"max_pages": 2}
 auth_header = {"x-apikey": apiKey}
 
-testMode = False
+testMode = True
 
 
 class QueryQuotaExceededException(Exception):

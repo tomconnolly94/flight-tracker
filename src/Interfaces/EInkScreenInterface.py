@@ -5,6 +5,7 @@ import time
 from PIL import Image, ImageDraw, ImageFont
 import sys
 import os
+import random
 from waveshare_touch_epaper.touch_screen import GT1151, TouchEpaperException
 from Helpers import parseStringToBool
 from Interfaces.FlightDataInterface import (
@@ -28,7 +29,6 @@ except RuntimeError as error:
 borderSize = 0
 rowSpacing = 20
 rowYPositions = list(range(borderSize, rowSpacing * 6, rowSpacing))
-
 sassyStrings = [
     #   "Check what's flying over you!",
     "Go and get some fresh air!",
@@ -44,16 +44,7 @@ sassyStrings = [
     "You wish I'd run that.",
     "Try tomorrow.. #notyourrobot",
 ]
-
-
-def writeFlightDataToScreen():
-
-    fakeFlightData = {
-        "Origin: LHR - London Heathrow",
-        "Destination: LAX - Los Angeles",
-        "Flight No: LUY7812" "Heading: 270 deg",
-    }
-    writeRowsToDisplay(fakeFlightData)
+waitingString = "Scanning the skies..."
 
 
 def writeRowsToDisplay(rows):
@@ -161,7 +152,7 @@ def makeRows(flights):
         f"Destination: {flightData['flightDestinationCode']} ({flightData['flightDestinationName']})"
     )
     rows.append(f"Flight No: {flightData['flightNumber']}")
-    rows.append(f"Heading: {flightData['heading']}")
+    rows.append(f"Heading: {flightData['heading']}\u00B0")
     return rows
 
 
@@ -177,7 +168,7 @@ def waitForKeyboardPress():
     try:
         while True:
             input("INFO:root:Press Enter to trigger flight tracker...")
-            writeRowsToDisplay(["Checking..."])
+            writeRowsToDisplay([waitingString])
             try:
 
                 flights = extractData(requestFlightData())
@@ -191,6 +182,7 @@ def waitForKeyboardPress():
                     [
                         "Sorry! too many queries made",
                         "We get about three per day",
+                        random.choice(sassyStrings),
                         "Try again tomorrow!",
                     ]
                 )
@@ -210,7 +202,7 @@ def waitForTouch():
             with GT1151() as gt:
                 try:
                     x, y, s = gt.input()
-                    writeRowsToEInkScreen(["Checking..."])
+                    writeRowsToEInkScreen([waitingString])
                 except TouchEpaperException as e:
                     logging.error("no touch detected during timeout, exit")
                     break
@@ -223,10 +215,11 @@ def waitForTouch():
                         else:
                             writeRowsToDisplay(["No flights overhead right now"])
                     except QueryQuotaExceededException as exception:
-                        writeRowsToDisplay(
+                        writeRowsToDisplay(                            
                             [
-                                "You have made too many queries this month",
-                                "You allowed roughly three per day",
+                                "Oh no! Too many queries",
+                                "We get about three per day",
+                                random.choice(sassyStrings),
                                 "Try again tomorrow!",
                             ]
                         )
