@@ -27,7 +27,7 @@ except RuntimeError as error:
     logging.info(f"Unable to detect an attached Eink screen. Using the console for IO. error={error}")
 
 borderSize = 0
-rowSpacing = 20
+rowSpacing = 21
 rowYPositions = list(range(borderSize, rowSpacing * 6, rowSpacing))
 sassyStrings = [
     #   "Check what's flying over you!",
