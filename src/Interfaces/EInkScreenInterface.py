@@ -6,8 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 import sys
 import os
 import random
-from waveshare_touch_epaper.touch_screen import GT1151, TouchEpaperException
-from Helpers import parseStringToBool
+from waveshare_touch_epaper.touch_screen import GT1151
 from Interfaces.FlightDataInterface import (
     QueryQuotaExceededException,
     extractData,
@@ -24,7 +23,9 @@ try:
     eInkScreenInterface = epd2in13_V3.EPD()
 
 except RuntimeError as error:
-    logging.info(f"Unable to detect an attached Eink screen. Using the console for IO. error={error}")
+    logging.info(
+        f"Unable to detect an attached Eink screen. Using the console for IO. error={error}"
+    )
 
 borderSize = 0
 rowSpacing = 20
@@ -44,18 +45,20 @@ sassyStrings = [
     "You wish I'd run that.",
     "Try tomorrow.. #notyourrobot",
 ]
-waitingString = "Scanning the skies..."
+WAITING_TEXT = "Scanning the skies..."
+TOUCH_TO_REFRESH_TEXT = "Touch the screen to refresh"
+COOLING_OFF_TEXT = "Cooling off for 60 seconds"
 
 
-def writeRowsToDisplay(rows):
+def writeRowsToDisplay(rows, finalLine):
 
     if eInkScreenInterface:
-        writeRowsToEInkScreen(rows)
+        writeRowsToEInkScreen(rows, finalLine)
     else:
-        writeRowsToStdOut(rows)
+        writeRowsToStdOut(rows, finalLine)
 
 
-def writeRowsToStdOut(rows):
+def writeRowsToStdOut(rows, finalLine):
 
     logging.info(f"########################################")
 
@@ -63,18 +66,15 @@ def writeRowsToStdOut(rows):
         logging.info(f"# Flight tracker")
         logging.info(f"# Check what's flying over you!")
     else:
-        rowCounter = 0
 
         for row in rows:
             logging.info(f"# {row}")
-            rowCounter += 1
 
-    logging.info(f"# Touch the screen to refresh")
-
+    logging.info(f"# {finalLine}")
     logging.info(f"########################################")
 
 
-def writeRowsToEInkScreen(rows):
+def writeRowsToEInkScreen(rows, finalLine):
 
     try:
         logging.info("init and Clear")
@@ -119,7 +119,7 @@ def writeRowsToEInkScreen(rows):
 
         draw.text(
             (borderSize, rowYPositions[5]),
-            f"Touch the screen to refresh",
+            finalLine,
             font=smallFont,
             fill=0,
         )
@@ -128,9 +128,6 @@ def writeRowsToEInkScreen(rows):
 
         image = image.rotate(180)  # rotate
         eInkScreenInterface.display(eInkScreenInterface.getbuffer(image))
-
-    # except IOError as e:
-    #     logging.error(e)
 
     except KeyboardInterrupt:
         logging.info("ctrl + c:")
@@ -152,31 +149,46 @@ def makeRows(flights):
         f"Destination: {flightData['flightDestinationCode']} ({flightData['flightDestinationName']})"
     )
     rows.append(f"Flight No: {flightData['flightNumber']}")
-    rows.append(f"Heading: {flightData['heading']}\u00B0")
+    rows.append(f"Heading: {flightData['heading']}\u00b0")
     return rows
 
 
 def waitForInput():
     if eInkScreenInterface:
-        waitForTouch()
+        with GT1151() as gt:
+            try:
+                x, y, s = gt.input()
+            except Exception as exception:
+                logging.error(exception)
+                return False
     else:
-        waitForKeyboardPress()
+        input("INFO:root:Press Enter to trigger flight tracker...")
 
 
-def waitForKeyboardPress():
+def exitSafely():
+    logging.info("ctrl + c:")
+    if eInkScreenInterface:
+        eInkScreenInterface.Clear(0xFF)
+        epd2in13_V3.epdconfig.module_exit(cleanup=True)
+    exit(0)
 
+
+def mainLoop():
     try:
         while True:
-            input("INFO:root:Press Enter to trigger flight tracker...")
-            writeRowsToDisplay([waitingString])
+            flightDataRows = []
+            waitForInput()
+            writeRowsToDisplay([WAITING_TEXT], TOUCH_TO_REFRESH_TEXT)
             try:
 
                 flights = extractData(requestFlightData())
                 if flights:
                     flightDataRows = makeRows(flights)
-                    writeRowsToDisplay(flightDataRows)
+                    writeRowsToDisplay(flightDataRows, COOLING_OFF_TEXT)
                 else:
-                    writeRowsToDisplay(["No flights overhead right now"])
+                    writeRowsToDisplay(
+                        ["No flights overhead right now"], COOLING_OFF_TEXT
+                    )
             except QueryQuotaExceededException as exception:
                 writeRowsToDisplay(
                     [
@@ -184,63 +196,17 @@ def waitForKeyboardPress():
                         "We get about three per day",
                         random.choice(sassyStrings),
                         "Try again tomorrow!",
-                    ]
+                    ],
+                    COOLING_OFF_TEXT,
                 )
             logging.info("cooling off for 60 seconds")
             time.sleep(60)  # 1 min cool off period
+            writeRowsToDisplay(flightDataRows, TOUCH_TO_REFRESH_TEXT)
             logging.info("cooling off done")
 
     except KeyboardInterrupt:
-        logging.info("ctrl + c:")
-        exit()
-
-
-def waitForTouch():
-
-    try:
-        while True:
-            with GT1151() as gt:
-                try:
-                    x, y, s = gt.input()
-                    writeRowsToEInkScreen([waitingString])
-                except TouchEpaperException as e:
-                    logging.error("no touch detected during timeout, exit")
-                    break
-                else:
-                    try:
-                        flights = extractData(requestFlightData())
-                        if flights:
-                            flightDataRows = makeRows(flights)
-                            writeRowsToDisplay(flightDataRows)
-                        else:
-                            writeRowsToDisplay(["No flights overhead right now"])
-                    except QueryQuotaExceededException as exception:
-                        writeRowsToDisplay(                            
-                            [
-                                "Oh no! Too many queries",
-                                "We get about three per day",
-                                random.choice(sassyStrings),
-                                "Try again tomorrow!",
-                            ]
-                        )
-
-            logging.info("cooling off for 60 seconds")
-            time.sleep(60)  # 1 min cool off period
-            logging.info("cooling off done")
-
-    except KeyboardInterrupt:
-        logging.info("ctrl + c:")
-        eInkScreenInterface.Clear(0xFF)
-        epd2in13_V3.epdconfig.module_exit(cleanup=True)
-        exit()
-
-
-def main():
-    # write inital data to screen
-    writeRowsToDisplay({})
-    while True:
-        waitForTouch()
+        exitSafely()
 
 
 if __name__ == "__main__":
-    main()
+    pass
