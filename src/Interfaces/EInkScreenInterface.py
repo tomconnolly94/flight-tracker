@@ -21,6 +21,9 @@ try:
     from lib import epd2in13_V3
 
     eInkScreenInterface = epd2in13_V3.EPD()
+    logging.info("init and Clear")
+    eInkScreenInterface.init()
+    eInkScreenInterface.Clear(0xFF)
 
 except RuntimeError as error:
     logging.info(
@@ -28,7 +31,7 @@ except RuntimeError as error:
     )
 
 borderSize = 0
-rowSpacing = 20
+rowSpacing = 21
 rowYPositions = list(range(borderSize, rowSpacing * 6, rowSpacing))
 sassyStrings = [
     #   "Check what's flying over you!",
@@ -77,10 +80,6 @@ def writeRowsToStdOut(rows, finalLine):
 def writeRowsToEInkScreen(rows, finalLine):
 
     try:
-        logging.info("init and Clear")
-        eInkScreenInterface.init()
-        eInkScreenInterface.Clear(0xFF)
-
         # Drawing on the image
         fontFile = os.path.join(srcdir, "lib", "Font.ttc")
         smallFont = ImageFont.truetype(fontFile, 14)
