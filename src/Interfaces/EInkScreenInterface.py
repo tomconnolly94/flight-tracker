@@ -178,7 +178,7 @@ def mainLoop():
         while True:
             flightDataRows = []
             waitForInput()
-            writeRowsToDisplay([WAITING_TEXT], TOUCH_TO_REFRESH_TEXT)
+            writeRowsToDisplay([WAITING_TEXT], "")
             try:
 
                 flights = extractData(requestFlightData())
