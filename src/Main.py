@@ -9,15 +9,19 @@ import logging
 logging.basicConfig()
 logging.getLogger().setLevel(logging.INFO)
 
-from Interfaces.EInkScreenInterface import writeRowsToDisplay, waitForInput
+from Interfaces.EInkScreenInterface import (
+    writeRowsToDisplay,
+    mainLoop,
+    TOUCH_TO_REFRESH_TEXT,
+)
 
 
 def main():
 
     # write inital data to screen
-    writeRowsToDisplay({})
+    writeRowsToDisplay({}, TOUCH_TO_REFRESH_TEXT)
     while True:
-        waitForInput()
+        mainLoop()
 
 
 if __name__ == "__main__":
