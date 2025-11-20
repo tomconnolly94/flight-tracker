@@ -43,7 +43,7 @@ def flightQueryIsNotAllowed():
     )
     flightQueryString = (
         f"Query {logStringModifier}"
-        f"allowed! (callsMadeThisMonth={callsMadeThisMonth} is less than "
+        f"allowed! (callsMadeThisMonth={callsMadeThisMonth} is {logStringModifier}less than "
         f"numberOfCallsAllowedByToday={numberOfCallsAllowedByToday})"
     )
     logging.info(flightQueryString)

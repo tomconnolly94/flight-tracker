@@ -22,8 +22,8 @@ try:
 
     eInkScreenInterface = epd2in13_V3.EPD()
 
-except RuntimeError as e:
-    logging.info("Unable to detect an attached Eink screen. Using the console for IO.")
+except RuntimeError as error:
+    logging.info(f"Unable to detect an attached Eink screen. Using the console for IO. error={error}")
 
 
 logging.basicConfig(level=logging.DEBUG)
@@ -175,8 +175,8 @@ def waitForKeyboardPress():
             except QueryQuotaExceededException as exception:
                 writeRowsToDisplay(
                     [
-                        "You have made too many queries this month",
-                        "You allowed roughly three per day",
+                        "Sorry! too many queries made",
+                        "We get about three per day",
                         "Try again tomorrow!",
                     ]
                 )

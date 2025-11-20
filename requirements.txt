@@ -2,7 +2,7 @@ colorzero==2.0
 cycler==0.12.1
 dotenv==0.9.9
 fonttools==4.60.1
-geocoder=1.38
+geocoder==1.38
 gpiozero==2.0.1
 inputimeout==1.0.4
 kiwisolver==1.4.9
@@ -16,6 +16,5 @@ requests==2.25.1
 setuptools==80.9.0
 six==1.17.0
 smbus3==0.5.5
-spidev==3.8
 types-pytz==2025.2.0.20251108
 waveshare_touch_epaper==1.2
